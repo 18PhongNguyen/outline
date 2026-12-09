@@ -126,7 +126,7 @@ function Editor(props: Props, ref: React.RefObject<SharedEditor> | null) {
   }, [onFileUploadStop]);
 
   const focusAtEnd = React.useCallback(() => {
-    localRef?.current?.focusAtEnd();
+    localRef?.current?.focusAtEndWithParagraph();
   }, [localRef]);
 
   const handleDrop = React.useCallback(

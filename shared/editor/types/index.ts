@@ -64,6 +64,8 @@ export type MenuItem = {
   /** Higher number is higher in results, default is 0. */
   priority?: number;
   children?: MenuItem[] | (() => MenuItem[]);
+  /** Alignment of the dropdown relative to its trigger, default is "end". */
+  align?: "start" | "center" | "end";
   defaultHidden?: boolean;
   attrs?:
     | Record<string, Primitive | null>

@@ -7,6 +7,7 @@ import type {
   Node as ProsemirrorNode,
 } from "prosemirror-model";
 import toggleList from "../commands/toggleList";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import { listWrappingInputRule } from "../lib/listInputRule";
 import alphaListsRule from "../rules/alphaLists";
@@ -83,9 +84,7 @@ export default class OrderedList extends Node {
 
   keys({ type, schema }: { type: NodeType; schema: Schema }) {
     return {
-      "Shift-Ctrl-9": toggleList(type, schema.nodes.list_item),
-      "Shift-Ctrl-5": this.commands({ type, schema }).toggleUpperLetterList(),
-      "Shift-Ctrl-6": this.commands({ type, schema }).toggleLowerLetterList(),
+      [turnIntoKey(6)]: toggleList(type, schema.nodes.list_item),
     };
   }
 

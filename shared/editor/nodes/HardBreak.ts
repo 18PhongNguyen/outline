@@ -41,7 +41,9 @@ export default class HardBreak extends Node {
           state
         );
         if (
-          (!isInTable(state) && !isParagraphActive) ||
+          (!isInTable(state) &&
+            !isParagraphActive &&
+            !isNodeActive(state.schema.nodes.heading)(state)) ||
           isInCode(state, { onlyBlock: true })
         ) {
           return false;

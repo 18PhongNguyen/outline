@@ -80,7 +80,7 @@ function ToolbarDropdown(props: ToolbarDropdownProps) {
             </ToolbarButton>
           </MenuTrigger>
           <MenuContent
-            align="end"
+            align={item.align ?? "end"}
             aria-label={item.tooltip || t("More options")}
             onCloseAutoFocus={handleCloseAutoFocus}
           >

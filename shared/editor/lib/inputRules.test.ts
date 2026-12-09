@@ -124,13 +124,13 @@ describe("applyInputRules", () => {
     expect(result.doc.firstChild?.textContent).toBe("");
   });
 
-  it("does not create a code block until a space is typed", () => {
+  it("creates a code block as soon as the third backtick is typed", () => {
     const testDoc = doc([p("``")]);
 
     const result = type(testDoc, "``", "`");
 
-    expect(result.doc.firstChild?.type.name).toBe("paragraph");
-    expect(result.doc.firstChild?.textContent).toBe("``");
+    expect(result.doc.firstChild?.type.spec.code).toBe(true);
+    expect(result.doc.firstChild?.textContent).toBe("");
   });
 
   it("applies other block rules (heading) after a soft break", () => {

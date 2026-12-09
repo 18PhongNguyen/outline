@@ -19,6 +19,7 @@ import { Decoration, DecorationSet, type EditorView } from "prosemirror-view";
 import type { Primitive } from "utility-types";
 import type { UserPreferences } from "../../types";
 import { isBrowser, isMac } from "../../utils/browser";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import backspaceToParagraph from "../commands/backspaceToParagraph";
 import {
   newlineInCode,
@@ -406,8 +407,7 @@ export default class CodeFence extends Node<CodeFenceOptions> {
 
   keys({ type, schema }: { type: NodeType; schema: Schema }) {
     const output: Record<string, Command> = {
-      // Both shortcuts work, but Shift-Ctrl-c matches the one in the menu
-      "Shift-Ctrl-c": toggleBlockType(type, schema.nodes.paragraph),
+      [turnIntoKey(8)]: toggleBlockType(type, schema.nodes.paragraph),
       "Shift-Ctrl-\\": toggleBlockType(type, schema.nodes.paragraph),
       "Shift-Tab": outdentInCode,
       Tab: indentInCode,
@@ -752,6 +752,9 @@ export default class CodeFence extends Node<CodeFenceOptions> {
 
   inputRules({ type }: { type: NodeType }) {
     return [
+      textblockTypeInputRule(/^```$/, type, () => ({
+        language: getRecentlyUsedCodeLanguage() ?? DEFAULT_LANGUAGE,
+      })),
       textblockTypeInputRule(/^```([a-zA-Z0-9+#-]*)\s$/, type, (match) => {
         const language = match[1].toLowerCase();
         return {

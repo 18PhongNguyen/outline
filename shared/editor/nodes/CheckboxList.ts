@@ -7,6 +7,7 @@ import type {
 import { Plugin } from "prosemirror-state";
 import { v4 as generateUuid } from "uuid";
 import toggleList from "../commands/toggleList";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import {
   checkboxListInputRule,
@@ -79,7 +80,7 @@ export default class CheckboxList extends Node {
 
   keys({ type, schema }: { type: NodeType; schema: Schema }) {
     return {
-      "Shift-Ctrl-7": toggleList(type, schema.nodes.checkbox_item),
+      [turnIntoKey(4)]: toggleList(type, schema.nodes.checkbox_item),
     };
   }
 

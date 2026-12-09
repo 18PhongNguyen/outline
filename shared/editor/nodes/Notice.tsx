@@ -1,5 +1,6 @@
 import type Token from "markdown-it/lib/token.mjs";
 import { WarningIcon, InfoIcon, StarredIcon, DoneIcon } from "outline-icons";
+import { lift } from "prosemirror-commands";
 import { wrappingInputRule } from "prosemirror-inputrules";
 import type {
   NodeSpec,
@@ -8,6 +9,7 @@ import type {
 } from "prosemirror-model";
 import type { Command, EditorState, Transaction } from "prosemirror-state";
 import type { Primitive } from "utility-types";
+import backspaceLift from "../commands/backspaceLift";
 import toggleWrap from "../commands/toggleWrap";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import noticesRule from "../rules/notices";
@@ -166,6 +168,10 @@ export default class Notice extends Node {
       </div>
     );
   };
+
+  keys({ type }: { type: NodeType }): Record<string, Command> {
+    return { Backspace: backspaceLift(type, lift) };
+  }
 
   inputRules({ type }: { type: NodeType }) {
     return [wrappingInputRule(/^:::$/, type)];

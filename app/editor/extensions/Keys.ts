@@ -4,11 +4,59 @@ import {
   Plugin,
   Selection,
   AllSelection,
+  NodeSelection,
   TextSelection,
 } from "prosemirror-state";
+import { duplicateBlock } from "@shared/editor/commands/duplicateBlock";
+import { selectTextblockContent } from "@shared/editor/commands/selectAll";
 import Extension from "@shared/editor/lib/Extension";
 import { getCurrentBlock } from "@shared/editor/queries/getCurrentBlock";
+import { moveBlockDown, moveBlockUp } from "@shared/editor/commands/moveBlock";
 import { isInCode } from "@shared/editor/queries/isInCode";
+
+const isTopLevelNodeSelection = (state: EditorState) =>
+  state.selection instanceof NodeSelection && state.selection.$from.depth === 0;
+
+const selectSibling =
+  (direction: "up" | "down"): Command =>
+  (state, dispatch) => {
+    const { selection } = state;
+    if (!isTopLevelNodeSelection(state)) {
+      return false;
+    }
+    const sibling =
+      direction === "up" ? selection.$from.nodeBefore : selection.$to.nodeAfter;
+    if (!sibling || !NodeSelection.isSelectable(sibling)) {
+      return false;
+    }
+    const pos =
+      direction === "up" ? selection.from - sibling.nodeSize : selection.to;
+    dispatch?.(
+      state.tr
+        .setSelection(NodeSelection.create(state.doc, pos))
+        .scrollIntoView()
+    );
+    return true;
+  };
+
+const enterSelectedBlock: Command = (state, dispatch) => {
+  if (!isTopLevelNodeSelection(state)) {
+    return false;
+  }
+  const { from, to } = state.selection;
+  const end = TextSelection.findFrom(state.doc.resolve(to), -1, true);
+  if (!end || end.from < from) {
+    return false;
+  }
+  dispatch?.(state.tr.setSelection(end).scrollIntoView());
+  return true;
+};
+
+const nodeSelectionKeys: Record<string, Command> = {
+  ArrowUp: selectSibling("up"),
+  ArrowDown: selectSibling("down"),
+  Enter: enterSelectedBlock,
+};
 
 export default class Keys extends Extension {
   get name() {
@@ -22,93 +70,6 @@ export default class Keys extends Extension {
         return true;
       }
       return false;
-    };
-
-    const moveBlockUp = (
-      state: EditorState,
-      dispatch?: (tr: Transaction) => void
-    ) => {
-      if (!state.selection.empty) {
-        return false;
-      }
-
-      const result = getCurrentBlock(state);
-      if (!result) {
-        return false;
-      }
-
-      const [currentBlock, currentPos] = result;
-      const $pos = state.doc.resolve(currentPos);
-
-      // Check if there's a previous sibling block
-      if (!$pos.nodeBefore || !$pos.nodeBefore.isBlock) {
-        return false;
-      }
-
-      const prevBlock = $pos.nodeBefore;
-      const prevBlockPos = currentPos - prevBlock.nodeSize;
-
-      if (!dispatch) {
-        return true;
-      }
-
-      const { tr } = state;
-
-      // Move current block before the previous block
-      dispatch(
-        tr
-          .delete(currentPos, currentPos + currentBlock.nodeSize)
-          .insert(prevBlockPos, currentBlock)
-          .setSelection(TextSelection.near(tr.doc.resolve(prevBlockPos + 1)))
-      );
-
-      return true;
-    };
-
-    const moveBlockDown = (
-      state: EditorState,
-      dispatch?: (tr: Transaction) => void
-    ) => {
-      if (!state.selection.empty) {
-        return false;
-      }
-
-      const result = getCurrentBlock(state);
-      if (!result) {
-        return false;
-      }
-
-      const [currentBlock, currentPos] = result;
-      const $pos = state.doc.resolve(currentPos + currentBlock.nodeSize);
-
-      // Check if there's a next sibling block
-      if (!$pos.nodeAfter || !$pos.nodeAfter.isBlock) {
-        return false;
-      }
-
-      const nextBlock = $pos.nodeAfter;
-      const nextBlockEndPos =
-        currentPos + currentBlock.nodeSize + nextBlock.nodeSize;
-
-      if (!dispatch) {
-        return true;
-      }
-
-      const { tr } = state;
-
-      // Move current block after the next block
-      dispatch(
-        tr
-          .insert(nextBlockEndPos, currentBlock)
-          .delete(currentPos, currentPos + currentBlock.nodeSize)
-          .setSelection(
-            TextSelection.near(
-              tr.doc.resolve(nextBlockEndPos - currentBlock.nodeSize + 1)
-            )
-          )
-      );
-
-      return true;
     };
 
     return {
@@ -129,13 +90,27 @@ export default class Keys extends Extension {
         }
         return false;
       },
-      Escape: () => {
+      Escape: (state, dispatch) => {
+        if (state.selection instanceof TextSelection) {
+          const { $from } = state.selection;
+          const node = $from.depth >= 1 ? $from.node(1) : undefined;
+          if (node && NodeSelection.isSelectable(node)) {
+            dispatch?.(
+              state.tr.setSelection(
+                NodeSelection.create(state.doc, $from.before(1))
+              )
+            );
+            return true;
+          }
+        }
         (this.editor.view.dom as HTMLElement).blur();
         return true;
       },
+      "Mod-d": duplicateBlock,
+      "Mod-a": selectTextblockContent(),
       // Block movement shortcuts
-      "Mod-Alt-ArrowUp": moveBlockUp,
-      "Mod-Alt-ArrowDown": moveBlockDown,
+      "Mod-Shift-ArrowUp": moveBlockUp,
+      "Mod-Shift-ArrowDown": moveBlockDown,
     };
   }
 
@@ -146,6 +121,21 @@ export default class Keys extends Extension {
           // we can't use the keys bindings for this as we want to preventDefault
           // on the original keyboard event when handled
           handleKeyDown: (view, event) => {
+            // runs before node keymaps, which would otherwise act on the
+            // selected node (eg. insert a paragraph on Enter)
+            const nodeSelectionKey = nodeSelectionKeys[event.key];
+            if (
+              nodeSelectionKey &&
+              !event.shiftKey &&
+              !event.ctrlKey &&
+              !event.altKey &&
+              !event.metaKey &&
+              nodeSelectionKey(view.state, view.dispatch)
+            ) {
+              event.preventDefault();
+              return true;
+            }
+
             if (view.state.selection instanceof AllSelection) {
               if (event.key === "ArrowUp") {
                 const selection = Selection.atStart(view.state.doc);

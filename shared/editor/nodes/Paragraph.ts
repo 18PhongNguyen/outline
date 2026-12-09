@@ -5,6 +5,7 @@ import type {
   Node as ProsemirrorNode,
 } from "prosemirror-model";
 import deleteEmptyFirstParagraph from "../commands/deleteEmptyFirstParagraph";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import Node from "./Node";
 import { EditorStyleHelper } from "../styles/EditorStyleHelper";
@@ -41,7 +42,7 @@ export default class Paragraph extends Node {
 
   keys({ type }: { type: NodeType }) {
     return {
-      "Shift-Ctrl-0": setBlockType(type),
+      [turnIntoKey(0)]: setBlockType(type),
       Backspace: deleteEmptyFirstParagraph,
     };
   }

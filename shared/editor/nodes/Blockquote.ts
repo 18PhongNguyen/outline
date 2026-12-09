@@ -1,3 +1,4 @@
+import { lift } from "prosemirror-commands";
 import { wrappingInputRule } from "prosemirror-inputrules";
 import type {
   NodeSpec,
@@ -5,6 +6,7 @@ import type {
   NodeType,
 } from "prosemirror-model";
 import type { Command } from "prosemirror-state";
+import backspaceLift from "../commands/backspaceLift";
 import toggleWrap from "../commands/toggleWrap";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import { isNodeActive } from "../queries/isNodeActive";
@@ -30,7 +32,7 @@ export default class Blockquote extends Node {
   }
 
   inputRules({ type }: { type: NodeType }) {
-    return [wrappingInputRule(/^\s*>\s$/, type)];
+    return [wrappingInputRule(/^\s*["“”]\s$/, type)];
   }
 
   commands({ type }: { type: NodeType }) {
@@ -39,6 +41,7 @@ export default class Blockquote extends Node {
 
   keys({ type }: { type: NodeType }): Record<string, Command> {
     return {
+      Backspace: backspaceLift(type, lift),
       "Ctrl->": toggleWrap(type),
       "Mod-]": toggleWrap(type),
       "Shift-Enter": (state, dispatch) => {

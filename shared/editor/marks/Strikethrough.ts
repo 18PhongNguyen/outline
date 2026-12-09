@@ -31,7 +31,7 @@ export default class Strikethrough extends Mark {
 
   keys({ type }: { type: MarkType }) {
     return {
-      "Mod-d": toggleMark(type),
+      "Mod-Shift-s": toggleMark(type),
     };
   }
 

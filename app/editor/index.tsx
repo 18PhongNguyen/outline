@@ -90,6 +90,8 @@ export type Props = {
   placeholder: string;
   /** Extensions to load into the editor */
   extensions?: (AnyExtensionClass | AnyExtension)[];
+  /** Called when Backspace is pressed at the very start of the document */
+  onBackspaceAtStart?: () => void;
   /** If the editor should be focused on mount */
   autoFocus?: boolean;
   /** The focused comment, if any */
@@ -700,6 +702,26 @@ export class Editor extends React.PureComponent<
     const selection = Selection.atEnd(this.view.state.doc);
     const transaction = this.view.state.tr.setSelection(selection);
     this.view.dispatch(transaction);
+    this.view.focus();
+  };
+
+  /**
+   * Focus the editor at the end of the content, first appending an empty
+   * paragraph if the last block is not already one. No-op when read-only.
+   */
+  public focusAtEndWithParagraph = () => {
+    if (this.props.readOnly) {
+      return;
+    }
+    const { state } = this.view;
+    const last = state.doc.lastChild;
+    const paragraph = state.schema.nodes.paragraph;
+    let tr = state.tr;
+    if (!last || last.type !== paragraph || last.content.size > 0) {
+      tr = tr.insert(state.doc.content.size, paragraph.create());
+    }
+    tr = tr.setSelection(Selection.atEnd(tr.doc));
+    this.view.dispatch(tr);
     this.view.focus();
   };
 

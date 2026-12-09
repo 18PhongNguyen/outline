@@ -1,4 +1,5 @@
 import type { AnyExtensionClass } from "@shared/editor/lib/types";
+import BlockHandleExtension from "~/editor/extensions/BlockHandle";
 import BlockMenuExtension from "~/editor/extensions/BlockMenu";
 import ClipboardTextSerializer from "~/editor/extensions/ClipboardTextSerializer";
 import CommentGutterExtension from "~/editor/extensions/CommentGutter";
@@ -22,6 +23,7 @@ export const withUIExtensions = (nodes: Nodes) => [
   PasteHandler,
   ClipboardTextSerializer,
   BlockMenuExtension,
+  BlockHandleExtension,
   EmojiMenuExtension,
   MentionMenuExtension,
   DocumentMenuExtension,

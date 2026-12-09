@@ -33,6 +33,7 @@ import {
 } from "../commands/toggleBlock";
 import type { CommandFactory } from "../lib/Extension";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import { PlaceholderPlugin } from "../plugins/PlaceholderPlugin";
 import { findBlockNodes } from "../queries/findChildren";
 import { findCutAfterHeading } from "../queries/findCutAfterHeading";
@@ -350,8 +351,15 @@ export default class ToggleBlock extends Node {
     return [toggleBlocksRule];
   }
 
-  keys(): Record<string, Command> {
+  keys({
+    type,
+    schema,
+  }: {
+    type: NodeType;
+    schema: Schema;
+  }): Record<string, Command> {
     return {
+      [turnIntoKey(7)]: this.commands({ type, schema })(),
       Backspace: chainCommands(
         deleteSelectionPreservingBody,
         liftAllChildBlocksOfNodeBefore,
@@ -381,7 +389,7 @@ export default class ToggleBlock extends Node {
   inputRules({ type }: { type: NodeType }) {
     return [
       wrappingInputRule(
-        /^\s*\+\+\+\s$/,
+        /^\s*(\+\+\+|>)\s$/,
         type,
         undefined,
         (_match, _node) => false

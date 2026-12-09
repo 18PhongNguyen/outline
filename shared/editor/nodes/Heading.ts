@@ -17,8 +17,50 @@ import { removeUrlFragment, removeUrlPathSuffix } from "../../utils/urls";
 import backspaceToParagraph from "../commands/backspaceToParagraph";
 import toggleBlockType from "../commands/toggleBlockType";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
+import { turnIntoKey } from "../lib/turnIntoKey";
+import { headingFoldPlugin } from "../plugins/HeadingFold";
 import Node from "./Node";
 import { EditorStyleHelper } from "../styles/EditorStyleHelper";
+import type { EditorNotice } from "../types";
+
+/**
+ * Copies a link to the given heading to the clipboard.
+ *
+ * @param heading the `.heading-content` element of the heading.
+ * @param onNotice optional callback used to surface the result to the user.
+ */
+export function copyHeadingLink(heading: Element, onNotice?: EditorNotice) {
+  // Search previous siblings for the anchor element, as other elements
+  // (e.g. multiplayer cursors) may be inserted between the anchor and heading.
+  let anchor = heading.previousElementSibling;
+  while (
+    anchor &&
+    !anchor.className?.includes(EditorStyleHelper.headingPositionAnchor)
+  ) {
+    anchor = anchor.previousElementSibling;
+  }
+
+  if (!anchor) {
+    return;
+  }
+
+  const hash = `#${anchor.id}`;
+
+  // the existing url might contain a hash already, lets make sure to remove
+  // that rather than appending another one, along with any /edit suffix.
+  const normalizedUrl = removeUrlPathSuffix(
+    removeUrlFragment(window.location.href),
+    "/edit"
+  );
+  try {
+    copy(normalizedUrl + hash);
+    onNotice?.(t("Link copied to clipboard"));
+  } catch (_err) {
+    // Some browser contexts disable the prompt() fallback used by
+    // copy-to-clipboard, causing it to throw – surface it rather than crash.
+    onNotice?.(t("Sorry, the link could not be copied"), "error");
+  }
+}
 
 export enum HeadingLevel {
   One = 1,
@@ -132,51 +174,21 @@ export default class Heading extends Node<HeadingOptions> {
       return;
     }
 
-    // Search previous siblings for the anchor element, as other elements
-    // (e.g. multiplayer cursors) may be inserted between the anchor and heading.
-    let anchor = heading.previousElementSibling;
-    while (
-      anchor &&
-      !anchor.className?.includes(EditorStyleHelper.headingPositionAnchor)
-    ) {
-      anchor = anchor.previousElementSibling;
-    }
-
-    if (!anchor) {
-      return;
-    }
-
-    const hash = `#${anchor.id}`;
-
-    // the existing url might contain a hash already, lets make sure to remove
-    // that rather than appending another one, along with any /edit suffix.
-    const normalizedUrl = removeUrlPathSuffix(
-      removeUrlFragment(window.location.href),
-      "/edit"
-    );
-    try {
-      copy(normalizedUrl + hash);
-      this.editor.props.onNotice?.(t("Link copied to clipboard"));
-    } catch (_err) {
-      // Some browser contexts disable the prompt() fallback used by
-      // copy-to-clipboard, causing it to throw – surface it rather than crash.
-      this.editor.props.onNotice?.(
-        t("Sorry, the link could not be copied"),
-        "error"
-      );
-    }
+    copyHeadingLink(heading, this.editor.props.onNotice);
   };
 
   keys({ type, schema }: { type: NodeType; schema: Schema }) {
-    const options = this.options.levels.reduce(
-      (items: Record<string, Command>, level: number) => ({
-        ...items,
-        [`Shift-Ctrl-${level}`]: toggleBlockType(type, schema.nodes.paragraph, {
-          level,
+    const options = this.options.levels
+      .filter((level: number) => level <= 3)
+      .reduce(
+        (items: Record<string, Command>, level: number) => ({
+          ...items,
+          [turnIntoKey(level)]: toggleBlockType(type, schema.nodes.paragraph, {
+            level,
+          }),
         }),
-      }),
-      {}
-    );
+        {}
+      );
 
     return {
       ...options,
@@ -310,7 +322,7 @@ export default class Heading extends Node<HeadingOptions> {
       },
     });
 
-    return [widgetsPlugin];
+    return [widgetsPlugin, headingFoldPlugin(() => this.editor?.props.id)];
   }
 
   inputRules({ type }: { type: NodeType }) {

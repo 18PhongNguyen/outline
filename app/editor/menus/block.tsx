@@ -31,6 +31,7 @@ import Image from "@shared/editor/components/Img";
 import type { MenuItem } from "@shared/editor/types";
 import { MentionType } from "@shared/types";
 import { toISODate } from "@shared/utils/date";
+import { turnIntoDisplay } from "@shared/editor/lib/turnIntoKey";
 import { metaDisplay } from "@shared/utils/keyboard";
 import Desktop from "~/utils/Desktop";
 
@@ -55,7 +56,7 @@ export default function blockMenuItems(
       title: t("Big heading"),
       keywords: "h1 heading1 title header",
       icon: <Heading1Icon />,
-      shortcut: "^ ⇧ 1",
+      shortcut: turnIntoDisplay(1),
       attrs: { level: 1 },
     },
     {
@@ -63,7 +64,7 @@ export default function blockMenuItems(
       title: t("Medium heading"),
       keywords: "h2 heading2 header subtitle",
       icon: <Heading2Icon />,
-      shortcut: "^ ⇧ 2",
+      shortcut: turnIntoDisplay(2),
       attrs: { level: 2 },
     },
     {
@@ -71,7 +72,7 @@ export default function blockMenuItems(
       title: t("Small heading"),
       keywords: "h3 heading3 header",
       icon: <Heading3Icon />,
-      shortcut: "^ ⇧ 3",
+      shortcut: turnIntoDisplay(3),
       attrs: { level: 3 },
     },
     {
@@ -79,7 +80,6 @@ export default function blockMenuItems(
       title: t("Extra small heading"),
       keywords: "h4 heading4 header",
       icon: <Heading4Icon />,
-      shortcut: "^ ⇧ 4",
       attrs: { level: 4 },
     },
     {
@@ -90,21 +90,21 @@ export default function blockMenuItems(
       title: t("Todo list"),
       icon: <TodoListIcon />,
       keywords: "checklist checkbox task",
-      shortcut: "^ ⇧ 7",
+      shortcut: turnIntoDisplay(4),
     },
     {
       name: "bullet_list",
       title: t("Bulleted list"),
       icon: <BulletedListIcon />,
       keywords: "unordered dash point",
-      shortcut: "^ ⇧ 8",
+      shortcut: turnIntoDisplay(5),
     },
     {
       name: "ordered_list",
       title: t("Ordered list"),
       icon: <OrderedListIcon />,
       keywords: "ol numbered",
-      shortcut: "^ ⇧ 9",
+      shortcut: turnIntoDisplay(6),
     },
     {
       name: "separator",
@@ -159,7 +159,7 @@ export default function blockMenuItems(
       name: "code_block",
       title: t("Code block"),
       icon: <CodeIcon />,
-      shortcut: "^ ⇧ c",
+      shortcut: turnIntoDisplay(8),
       keywords: "script snippet syntax pre",
     },
     {
@@ -206,6 +206,7 @@ export default function blockMenuItems(
     {
       name: "container_toggle",
       title: t("Toggle block"),
+      shortcut: turnIntoDisplay(7),
       icon: <CollapseIcon />,
       keywords: "collapsible collapse fold accordion details expand",
     },

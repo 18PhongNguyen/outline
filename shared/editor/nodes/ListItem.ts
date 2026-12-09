@@ -11,6 +11,7 @@ import {
 import type { Transaction, EditorState, Command } from "prosemirror-state";
 import { Plugin, TextSelection } from "prosemirror-state";
 import { DecorationSet, Decoration } from "prosemirror-view";
+import backspaceLift from "../commands/backspaceLift";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import { findParentNodeClosestToPos } from "../queries/findParentNode";
 import { getParentListItem } from "../queries/getParentListItem";
@@ -207,6 +208,7 @@ export default class ListItem extends Node {
 
   keys({ type }: { type: NodeType }): Record<string, Command> {
     return {
+      Backspace: backspaceLift(type, liftListItem(type)),
       Enter: splitListItem(type),
       Tab: sinkListItem(type),
       "Shift-Tab": liftListItem(type),

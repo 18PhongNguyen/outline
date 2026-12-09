@@ -23,6 +23,7 @@ import Flex from "~/components/Flex";
 import PlaceholderDocument from "~/components/PlaceholderDocument";
 import Time from "~/components/Time";
 import { withUIExtensions } from "~/editor/extensions";
+import BackspaceAtStart from "~/editor/extensions/BackspaceAtStart";
 import useCurrentTeam from "~/hooks/useCurrentTeam";
 import useCurrentUser from "~/hooks/useCurrentUser";
 import { useFocusedComment } from "~/hooks/useFocusedComment";
@@ -44,6 +45,7 @@ import useShare from "@shared/hooks/useShare";
 import CodeWordBreak from "@shared/editor/extensions/CodeWordBreak";
 
 const extensions = [
+  BackspaceAtStart,
   CodeWordBreak,
   ...withUIExtensions(withComments(richExtensions)),
 ];
@@ -121,6 +123,10 @@ function DocumentEditor(props: Props, ref: React.ForwardedRef<SharedEditor>) {
   const handleBlur = React.useCallback(() => {
     setTimeout(() => props.onSave({ autosave: true }), 250);
   }, [props]);
+
+  const handleBackspaceAtStart = React.useCallback(() => {
+    titleRef.current?.focusAtEnd();
+  }, []);
 
   const handleGoToNextInput = React.useCallback(
     (insertParagraph: boolean) => {
@@ -285,6 +291,7 @@ function DocumentEditor(props: Props, ref: React.ForwardedRef<SharedEditor>) {
               ? () => ui.setRightSidebar("comments", pane)
               : undefined
           }
+          onBackspaceAtStart={readOnly ? undefined : handleBackspaceAtStart}
           onInit={handleInit}
           onDestroy={handleDestroy}
           onChange={updateDocState}

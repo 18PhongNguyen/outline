@@ -5,6 +5,7 @@ import styled, { css, keyframes } from "styled-components";
 import { HEADER_HEIGHT } from "../../constants";
 import { breakpoints, hover } from "../../styles";
 import { EditorStyleHelper } from "../styles/EditorStyleHelper";
+import { textColors } from "../marks/TextColor";
 import { videoStyle } from "./Video";
 
 export type Props = {
@@ -285,7 +286,7 @@ const codeBlockStyle = (props: Props) => css`
 
 const diffStyle = (props: Props) => css`
   .${EditorStyleHelper.diffNodeInsertion},
-    .${EditorStyleHelper.diffInsertion}:not([class^="component-"]),
+  .${EditorStyleHelper.diffInsertion}:not([class^="component-"]),
   .${EditorStyleHelper.diffInsertion} > * {
     color: ${props.theme.textDiffInserted};
     background-color: ${props.theme.textDiffInsertedBackground};
@@ -311,19 +312,19 @@ const diffStyle = (props: Props) => css`
   }
 
   .${EditorStyleHelper.diffNodeInsertion}[class*="component-"],
-    .${EditorStyleHelper.diffNodeInsertion}.math-node,
-    ul.${EditorStyleHelper.diffNodeInsertion},
-    li.${EditorStyleHelper.diffNodeInsertion} {
+  .${EditorStyleHelper.diffNodeInsertion}.math-node,
+  ul.${EditorStyleHelper.diffNodeInsertion},
+  li.${EditorStyleHelper.diffNodeInsertion} {
     border-radius: ${EditorStyleHelper.blockRadius};
   }
 
   td.${EditorStyleHelper.diffNodeInsertion},
-    th.${EditorStyleHelper.diffNodeInsertion} {
+  th.${EditorStyleHelper.diffNodeInsertion} {
     border-color: ${props.theme.textDiffInsertedBackground};
   }
 
   .${EditorStyleHelper.diffNodeDeletion},
-    .${EditorStyleHelper.diffDeletion}:not([class^="component-"]),
+  .${EditorStyleHelper.diffDeletion}:not([class^="component-"]),
   .${EditorStyleHelper.diffDeletion} > * {
     color: ${props.theme.textDiffDeleted};
     background-color: ${props.theme.textDiffDeletedBackground};
@@ -353,19 +354,19 @@ const diffStyle = (props: Props) => css`
   }
 
   .${EditorStyleHelper.diffNodeDeletion}[class*="component-"],
-    .${EditorStyleHelper.diffNodeDeletion}.math-node,
-    ul.${EditorStyleHelper.diffNodeDeletion},
-    li.${EditorStyleHelper.diffNodeDeletion} {
+  .${EditorStyleHelper.diffNodeDeletion}.math-node,
+  ul.${EditorStyleHelper.diffNodeDeletion},
+  li.${EditorStyleHelper.diffNodeDeletion} {
     border-radius: ${EditorStyleHelper.blockRadius};
   }
 
   td.${EditorStyleHelper.diffNodeDeletion},
-    th.${EditorStyleHelper.diffNodeDeletion} {
+  th.${EditorStyleHelper.diffNodeDeletion} {
     border-color: ${props.theme.textDiffDeletedBackground};
   }
 
   .${EditorStyleHelper.diffNodeModification},
-    .${EditorStyleHelper.diffModification}:not([class^="component-"]),
+  .${EditorStyleHelper.diffModification}:not([class^="component-"]),
   .${EditorStyleHelper.diffModification} > * {
     color: ${props.theme.text};
     background-color: ${transparentize(0.7, "#FFA500")};
@@ -392,14 +393,14 @@ const diffStyle = (props: Props) => css`
   }
 
   .${EditorStyleHelper.diffNodeModification}[class*="component-"],
-    .${EditorStyleHelper.diffNodeModification}.math-node,
-    ul.${EditorStyleHelper.diffNodeModification},
-    li.${EditorStyleHelper.diffNodeModification} {
+  .${EditorStyleHelper.diffNodeModification}.math-node,
+  ul.${EditorStyleHelper.diffNodeModification},
+  li.${EditorStyleHelper.diffNodeModification} {
     border-radius: ${EditorStyleHelper.blockRadius};
   }
 
   td.${EditorStyleHelper.diffNodeModification},
-    th.${EditorStyleHelper.diffNodeModification} {
+  th.${EditorStyleHelper.diffNodeModification} {
     border-color: ${transparentize(0.5, "#FFA500")};
   }
 `;
@@ -1231,6 +1232,64 @@ h6:not(.placeholder):not([data-heading-prefix])::before {
   }
 }
 
+.heading-fold {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  margin-left: ${props.readOnly ? -50 : -78}px;
+  width: 24px;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  user-select: none;
+  color: ${props.theme.textTertiary};
+  cursor: var(--pointer);
+  background: none;
+  border: 0;
+  outline: none;
+  padding: 0;
+  box-sizing: border-box;
+  transition: opacity 100ms ease-in-out;
+
+  &::before {
+    content: "";
+    border-style: solid;
+    border-width: 5px 0 5px 8px;
+    border-color: transparent transparent transparent currentColor;
+    transform: rotate(90deg);
+    transition: transform 100ms ease-in-out;
+  }
+
+  &[aria-expanded="false"]::before {
+    transform: rotate(0deg);
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    color: ${props.theme.text};
+  }
+
+  &:dir(rtl) {
+    margin-left: 0;
+    margin-right: ${props.readOnly ? -50 : -78}px;
+  }
+}
+
+@media screen {
+  .ProseMirror > .folded-hidden {
+    display: none;
+  }
+}
+
+@media print {
+  .heading-fold {
+    display: none !important;
+  }
+}
+
 .ProseMirror > {
   h1,
   h2,
@@ -1238,8 +1297,15 @@ h6:not(.placeholder):not([data-heading-prefix])::before {
   h4,
   h5,
   h6 {
-    .heading-anchor {
+    .heading-fold {
       display: inline-flex;
+    }
+    &:hover .heading-fold,
+    &.folded-heading .heading-fold {
+      opacity: 1;
+    }
+    .heading-anchor {
+      display: ${props.readOnly ? "inline-flex" : "none"};
     }
     &:not(.placeholder):not([data-heading-prefix])::before {
       display: ${props.readOnly ? "none" : "inline-block"};
@@ -1801,6 +1867,14 @@ code {
     }
   }
 }
+
+${textColors.map(
+  (c) => `
+.text-color[data-color="${c.key}"] {
+  color: ${props.theme.isDark ? c.dark : c.light};
+}
+`
+)}
 
 mark {
   border-radius: 1px;
@@ -2626,38 +2700,45 @@ table {
   border-right: ${EditorStyleHelper.padding}px solid ${props.theme.background};
 }
 
-.block-menu-trigger {
+.block-handle {
+  position: absolute;
+  display: ${props.readOnly ? "none" : "flex"};
+  align-items: center;
+  gap: 2px;
+  z-index: 1;
   opacity: 0;
   pointer-events: none;
-  display: ${props.readOnly ? "none" : "inline"};
-  width: 24px;
-  height: 24px;
-  color: ${props.theme.textSecondary};
-  background: none;
-  position: absolute;
-  transition: color 150ms cubic-bezier(0.175, 0.885, 0.32, 1.275),
-    opacity 150ms ease-in-out;
-  outline: none;
-  border: 0;
-  padding: 0;
-  margin-top: 1px;
-  margin-${props.$rtl ? "right" : "left"}: -28px;
-  border-radius: 4px;
+  transition: opacity 100ms ease-in-out;
 
-  &:hover,
-  &:focus {
-    cursor: var(--pointer);
-    color: ${props.theme.text};
-    background: ${props.theme.backgroundSecondary};
+  &[data-visible="true"] {
+    opacity: 1;
+    pointer-events: initial;
   }
-}
 
-.ProseMirror[contenteditable="true"]:focus-within,
-.ProseMirror-focused .block-menu-trigger,
-.block-menu-trigger:active,
-.block-menu-trigger:focus {
-  opacity: 1;
-  pointer-events: initial;
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    outline: none;
+    color: ${props.theme.textTertiary};
+    background: none;
+
+    &:hover,
+    &:focus-visible {
+      cursor: var(--pointer);
+      color: ${props.theme.text};
+      background: ${props.theme.backgroundSecondary};
+    }
+  }
+
+  button.block-handle-grip {
+    cursor: grab;
+  }
 }
 
 .ProseMirror-gapcursor {
@@ -2695,7 +2776,7 @@ del {
   // The heading level labels are an editing affordance, but the same pseudo
   // element carries the heading prefix, which is content and must be printed.
   .placeholder::before,
-  .block-menu-trigger,
+  .block-handle,
   .heading-anchor,
   button.show-source-button,
   h1:not(.placeholder):not([data-heading-prefix])::before,

@@ -20,6 +20,7 @@ import {
   TableMergeCellsIcon,
   TableSplitCellsIcon,
   PaletteIcon,
+  AlignLeftIcon,
   CollapseIcon,
 } from "outline-icons";
 import { v4 as uuidv4 } from "uuid";
@@ -37,6 +38,7 @@ import {
   type MenuItem,
   type SelectionContext,
 } from "@shared/editor/types";
+import { turnIntoDisplay } from "@shared/editor/lib/turnIntoKey";
 import { metaDisplay } from "@shared/utils/keyboard";
 import { t } from "i18next";
 import CircleIcon from "~/components/Icons/CircleIcon";
@@ -49,9 +51,96 @@ import {
   isMultipleCellSelection,
 } from "@shared/editor/queries/table";
 import type { CellSelection } from "prosemirror-tables";
+import type { EditorState } from "prosemirror-state";
 import TableCell from "@shared/editor/nodes/TableCell";
 import Highlight from "@shared/editor/marks/Highlight";
+import { textColors } from "@shared/editor/marks/TextColor";
 import { DottedCircleIcon } from "~/components/Icons/DottedCircleIcon";
+
+/**
+ * Returns the "Turn into" block type items, shared by the selection toolbar
+ * and the block handle menu.
+ *
+ * @param state - the current editor state.
+ * @param isTableCell - whether the selection is inside a table cell.
+ * @returns the items, including those hidden in the current context.
+ */
+export function getTurnIntoTypes(
+  state: EditorState,
+  isTableCell: boolean
+): (MenuItem & { label: string })[] {
+  const { schema } = state;
+
+  return [
+    {
+      name: "paragraph",
+      label: t("Text"),
+      icon: <AlignLeftIcon />,
+      shortcut: turnIntoDisplay(0, "+"),
+      active: isNodeActive(schema.nodes.paragraph),
+      visible: true,
+    },
+    ...([1, 2, 3] as const).map((level) => ({
+      name: "heading",
+      label: t(`Heading ${level}`),
+      icon: [<Heading1Icon />, <Heading2Icon />, <Heading3Icon />][level - 1],
+      shortcut: turnIntoDisplay(level, "+"),
+      active: isNodeActive(schema.nodes.heading, { level }),
+      attrs: { level },
+      visible: true,
+    })),
+    {
+      name: "checkbox_list",
+      label: t("To-do list"),
+      icon: <TodoListIcon />,
+      shortcut: turnIntoDisplay(4, "+"),
+      active: isListActive(schema.nodes.checkbox_list),
+      visible: !isTableCell,
+    },
+    {
+      name: "bullet_list",
+      label: t("Bulleted list"),
+      icon: <BulletedListIcon />,
+      shortcut: turnIntoDisplay(5, "+"),
+      active: isListActive(schema.nodes.bullet_list),
+      visible: !isTableCell,
+    },
+    {
+      name: "ordered_list",
+      label: t("Numbered list"),
+      icon: <OrderedListIcon />,
+      shortcut: turnIntoDisplay(6, "+"),
+      active: isListActive(schema.nodes.ordered_list),
+      visible: !isTableCell,
+    },
+    {
+      name: "container_toggle",
+      label: t("Toggle"),
+      icon: <CollapseIcon />,
+      shortcut: turnIntoDisplay(7, "+"),
+      active: isNodeActive(schema.nodes.container_toggle),
+      attrs: { id: uuidv4() },
+      visible: true,
+    },
+    {
+      name: "blockquote",
+      label: t("Quote"),
+      icon: <BlockQuoteIcon />,
+      shortcut: `${metaDisplay}+]`,
+      active: isNodeActive(schema.nodes.blockquote),
+      attrs: { level: 2 },
+      visible: !isTableCell,
+    },
+    {
+      name: "code_block",
+      label: t("Code"),
+      icon: <CodeIcon />,
+      shortcut: turnIntoDisplay(8, "+"),
+      active: isNodeActive(schema.nodes.code_fence),
+      visible: !isTableCell,
+    },
+  ];
+}
 
 /**
  * Returns menu items for the default formatting selection toolbar.
@@ -82,6 +171,17 @@ export default function formattingMenuItems(ctx: SelectionContext): MenuItem[] {
         ({ mark }) => mark.type === schema.marks.highlight
       )?.mark;
 
+  const textColorMark = isEmpty
+    ? (state.storedMarks || state.selection.$from.marks()).find(
+        (mark) => mark.type === schema.marks.text_color
+      )
+    : getMarksBetween(state.selection.from, state.selection.to, state).find(
+        ({ mark }) => mark.type === schema.marks.text_color
+      )?.mark;
+  const textColor = textColors.find(
+    (c) => c.key === textColorMark?.attrs.color
+  );
+
   const cellSelectionHasBackground = isTableCell
     ? hasNodeAttrMarkCellSelection(
         state.selection as CellSelection,
@@ -92,48 +192,96 @@ export default function formattingMenuItems(ctx: SelectionContext): MenuItem[] {
   const selectedCellsColorSet = getColorSetForSelectedCells(state.selection);
   const canFormat = !isInCodeBlock;
 
+  const turnIntoTypes = getTurnIntoTypes(state, isTableCell);
+  // Later entries win so that a list or quote around a paragraph reads as such.
+  const currentType =
+    [...turnIntoTypes].reverse().find((item) => item.active?.(state)) ??
+    turnIntoTypes[0];
+  const turnIntoItems = turnIntoTypes.filter((item) => item.visible);
+
+  const backgroundItems = (): MenuItem[] => {
+    const documentHighlightColors = getDocumentHighlightColors(state);
+
+    const currentHighlightColor = highlight?.attrs.color;
+    const nonPresetDocumentColors = documentHighlightColors.filter(
+      (color: string) =>
+        !Highlight.isPresetColor(color) && color !== currentHighlightColor
+    );
+
+    return [
+      ...(highlight
+        ? [
+            {
+              name: "highlight",
+              label: t("None"),
+              icon: <DottedCircleIcon retainColor color="transparent" />,
+              active: () => false,
+              attrs: { color: highlight.attrs.color },
+            },
+          ]
+        : []),
+      ...Highlight.presetColors.map((preset) => ({
+        name: "highlight",
+        label: preset.name,
+        icon: <CircleIcon retainColor color={preset.hex} />,
+        active: isMarkActive(schema.marks.highlight, { color: preset.hex }),
+        attrs: { color: preset.hex },
+      })),
+      ...(highlight &&
+      highlight.attrs.color &&
+      !Highlight.isPresetColor(highlight.attrs.color)
+        ? [
+            {
+              name: "highlight",
+              label: highlight.attrs.color,
+              icon: <CircleIcon retainColor color={highlight.attrs.color} />,
+              active: isMarkActive(schema.marks.highlight, {
+                color: highlight.attrs.color,
+              }),
+              attrs: { color: highlight.attrs.color },
+            },
+          ]
+        : []),
+      ...nonPresetDocumentColors.map((color: string) => ({
+        name: "highlight",
+        label: color,
+        icon: <CircleIcon retainColor color={color} />,
+        active: () => currentHighlightColor === color,
+        attrs: { color },
+      })),
+      {
+        icon: <CircleIcon retainColor color="rainbow" />,
+        label: "Custom",
+        children: [
+          {
+            content: (
+              <HighlightColorPicker
+                activeColor={
+                  highlight?.attrs.color || Highlight.presetColors[0].hex
+                }
+              />
+            ),
+            preventCloseCondition: () =>
+              !!document.activeElement?.matches(
+                ".ProseMirror.ProseMirror-focused"
+              ),
+          },
+        ],
+      },
+    ];
+  };
+
   // The block controls come first, so they are the ones on screen with a bare
   // cursor and the bar scrolls right to the text controls for a selection.
   return [
     {
-      name: "heading",
       group: MenuItemGroup.block,
-      tooltip: t("Heading"),
-      shortcut: `⇧+Ctrl+1`,
-      icon: <Heading1Icon />,
-      active: isNodeActive(schema.nodes.heading, { level: 1 }),
-      attrs: { level: 1 },
+      tooltip: t("Turn into"),
+      label: currentType.label,
+      skipIcon: true,
       visible: canFormat,
-    },
-    {
-      name: "heading",
-      group: MenuItemGroup.block,
-      tooltip: t("Subheading"),
-      shortcut: `⇧+Ctrl+2`,
-      icon: <Heading2Icon />,
-      active: isNodeActive(schema.nodes.heading, { level: 2 }),
-      attrs: { level: 2 },
-      visible: canFormat,
-    },
-    {
-      name: "heading",
-      group: MenuItemGroup.block,
-      tooltip: t("Subheading"),
-      shortcut: `⇧+Ctrl+3`,
-      icon: <Heading3Icon />,
-      active: isNodeActive(schema.nodes.heading, { level: 3 }),
-      attrs: { level: 3 },
-      visible: canFormat,
-    },
-    {
-      name: "blockquote",
-      group: MenuItemGroup.block,
-      tooltip: t("Quote"),
-      shortcut: `${metaDisplay}+]`,
-      icon: <BlockQuoteIcon />,
-      active: isNodeActive(schema.nodes.blockquote),
-      attrs: { level: 2 },
-      visible: !isInCodeBlock && !isTableCell,
+      align: "start",
+      children: turnIntoItems,
     },
     {
       name: "separator",
@@ -151,46 +299,6 @@ export default function formattingMenuItems(ctx: SelectionContext): MenuItem[] {
       tooltip: t("Split cell"),
       icon: <TableSplitCellsIcon />,
       visible: isMergedCellSelection(state),
-    },
-    {
-      name: "container_toggle",
-      group: MenuItemGroup.block,
-      icon: <CollapseIcon />,
-      tooltip: t("Toggle block"),
-      active: isNodeActive(schema.nodes.container_toggle),
-      attrs: { id: uuidv4() },
-      visible: canFormat,
-    },
-    {
-      name: "separator",
-    },
-    {
-      name: "checkbox_list",
-      group: MenuItemGroup.block,
-      tooltip: t("Todo list"),
-      shortcut: `⇧+Ctrl+7`,
-      icon: <TodoListIcon />,
-      keywords: "checklist checkbox task",
-      active: isListActive(schema.nodes.checkbox_list),
-      visible: !isInCodeBlock && !isTableCell,
-    },
-    {
-      name: "bullet_list",
-      group: MenuItemGroup.block,
-      tooltip: t("Bulleted list"),
-      shortcut: `⇧+Ctrl+8`,
-      icon: <BulletedListIcon />,
-      active: isListActive(schema.nodes.bullet_list),
-      visible: !isInCodeBlock && !isTableCell,
-    },
-    {
-      name: "ordered_list",
-      group: MenuItemGroup.block,
-      tooltip: t("Ordered list"),
-      shortcut: `⇧+Ctrl+9`,
-      icon: <OrderedListIcon />,
-      active: isListActive(schema.nodes.ordered_list),
-      visible: !isInCodeBlock && !isTableCell,
     },
     {
       name: "outdentList",
@@ -268,7 +376,7 @@ export default function formattingMenuItems(ctx: SelectionContext): MenuItem[] {
       name: "strikethrough",
       group: MenuItemGroup.inline,
       tooltip: t("Strikethrough"),
-      shortcut: `${metaDisplay}+D`,
+      shortcut: `${metaDisplay}+⇧+S`,
       icon: <StrikethroughIcon />,
       active: isMarkActive(schema.marks.strikethrough),
       visible: canFormat,
@@ -368,90 +476,46 @@ export default function formattingMenuItems(ctx: SelectionContext): MenuItem[] {
     },
     {
       group: MenuItemGroup.inline,
-      tooltip: t("Highlight"),
+      tooltip: t("Color"),
       shortcut: `${metaDisplay}+⇧+H`,
       icon: highlight ? (
         <CircleIcon
           color={highlight.attrs.color || Highlight.presetColors[0].hex}
         />
+      ) : textColor ? (
+        <CircleIcon color={textColor.light} />
       ) : (
         <HighlightIcon />
       ),
-      active: () => !!highlight,
+      active: () => !!highlight || !!textColor,
       visible: !isInCode && !isTableCell,
-      children: (): MenuItem[] => {
-        const documentHighlightColors = getDocumentHighlightColors(state);
-
-        const currentHighlightColor = highlight?.attrs.color;
-        const nonPresetDocumentColors = documentHighlightColors.filter(
-          (color: string) =>
-            !Highlight.isPresetColor(color) && color !== currentHighlightColor
-        );
-
-        return [
-          ...(highlight
-            ? [
-                {
-                  name: "highlight",
-                  label: t("None"),
-                  icon: <DottedCircleIcon retainColor color="transparent" />,
-                  active: () => false,
-                  attrs: { color: highlight.attrs.color },
-                },
-              ]
-            : []),
-          ...Highlight.presetColors.map((preset) => ({
-            name: "highlight",
-            label: preset.name,
-            icon: <CircleIcon retainColor color={preset.hex} />,
-            active: isMarkActive(schema.marks.highlight, { color: preset.hex }),
-            attrs: { color: preset.hex },
-          })),
-          ...(highlight &&
-          highlight.attrs.color &&
-          !Highlight.isPresetColor(highlight.attrs.color)
-            ? [
-                {
-                  name: "highlight",
-                  label: highlight.attrs.color,
-                  icon: (
-                    <CircleIcon retainColor color={highlight.attrs.color} />
-                  ),
-                  active: isMarkActive(schema.marks.highlight, {
-                    color: highlight.attrs.color,
-                  }),
-                  attrs: { color: highlight.attrs.color },
-                },
-              ]
-            : []),
-          ...nonPresetDocumentColors.map((color: string) => ({
-            name: "highlight",
-            label: color,
-            icon: <CircleIcon retainColor color={color} />,
-            active: () => currentHighlightColor === color,
-            attrs: { color },
-          })),
-          {
-            icon: <CircleIcon retainColor color="rainbow" />,
-            label: "Custom",
-            children: [
-              {
-                content: (
-                  <HighlightColorPicker
-                    activeColor={
-                      highlight?.attrs.color || Highlight.presetColors[0].hex
-                    }
-                  />
-                ),
-                preventCloseCondition: () =>
-                  !!document.activeElement?.matches(
-                    ".ProseMirror.ProseMirror-focused"
-                  ),
-              },
-            ],
-          },
-        ];
-      },
+      children: (): MenuItem[] => [
+        {
+          label: t("Color"),
+          icon: <PaletteIcon />,
+          children: [
+            {
+              name: "text_color",
+              label: t("Default"),
+              icon: <DottedCircleIcon retainColor color="transparent" />,
+              active: () => !textColor,
+              attrs: { color: "default" },
+            },
+            ...textColors.map((c) => ({
+              name: "text_color",
+              label: t(c.name),
+              icon: <CircleIcon retainColor color={c.light} />,
+              active: () => textColor?.key === c.key,
+              attrs: { color: c.key },
+            })),
+          ],
+        },
+        {
+          label: t("Background"),
+          icon: <HighlightIcon />,
+          children: backgroundItems,
+        },
+      ],
     },
     {
       name: "code_inline",

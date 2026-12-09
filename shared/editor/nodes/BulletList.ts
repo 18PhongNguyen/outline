@@ -5,6 +5,7 @@ import type {
   Node as ProsemirrorModel,
 } from "prosemirror-model";
 import toggleList from "../commands/toggleList";
+import { turnIntoKey } from "../lib/turnIntoKey";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import { listWrappingInputRule } from "../lib/listInputRule";
 import Node from "./Node";
@@ -29,7 +30,7 @@ export default class BulletList extends Node {
 
   keys({ type, schema }: { type: NodeType; schema: Schema }) {
     return {
-      "Shift-Ctrl-8": toggleList(type, schema.nodes.list_item),
+      [turnIntoKey(5)]: toggleList(type, schema.nodes.list_item),
     };
   }
 

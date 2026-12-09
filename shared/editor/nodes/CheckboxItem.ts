@@ -10,6 +10,7 @@ import {
   liftListItem,
 } from "prosemirror-schema-list";
 import { Plugin } from "prosemirror-state";
+import backspaceLift from "../commands/backspaceLift";
 import { toggleCheckboxItems } from "../commands/toggleCheckboxItems";
 import type { MarkdownSerializerState } from "../lib/markdown/serializer";
 import checkboxRule from "../rules/checkboxes";
@@ -90,6 +91,7 @@ export default class CheckboxItem extends Node {
 
   keys({ type }: { type: NodeType }) {
     return {
+      Backspace: backspaceLift(type, liftListItem(type)),
       Enter: splitListItem(type, {
         checked: false,
       }),

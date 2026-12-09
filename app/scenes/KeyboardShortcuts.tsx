@@ -123,23 +123,43 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
         title: t("Formatting"),
         items: [
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "0"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "0"]}
+              />
+            ),
             label: t("Paragraph"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "1"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "1"]}
+              />
+            ),
             label: t("Large header"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "2"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "2"]}
+              />
+            ),
             label: t("Medium header"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "3"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "3"]}
+              />
+            ),
             label: t("Small header"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "\\"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "8"]}
+              />
+            ),
             label: t("Code block"),
           },
           {
@@ -163,7 +183,7 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
             label: t("Link"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["meta", "d"]} />,
+            shortcut: <KeyboardShortcut keys={["meta", "shift", "s"]} />,
             label: t("Strikethrough"),
           },
           {
@@ -179,12 +199,20 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
             label: t("Redo"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["meta", "alt", "up"]} />,
+            shortcut: <KeyboardShortcut keys={["meta", "shift", "up"]} />,
             label: t("Move block up"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["meta", "alt", "down"]} />,
+            shortcut: <KeyboardShortcut keys={["meta", "shift", "down"]} />,
             label: t("Move block down"),
+          },
+          {
+            shortcut: <KeyboardShortcut keys={["meta", "d"]} />,
+            label: t("Duplicate block"),
+          },
+          {
+            shortcut: <KeyboardShortcut keys={["esc"]} />,
+            label: t("Select block"),
           },
         ],
       },
@@ -192,15 +220,27 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
         title: t("Lists"),
         items: [
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "7"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "4"]}
+              />
+            ),
             label: t("Todo list"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "8"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "5"]}
+              />
+            ),
             label: t("Bulleted list"),
           },
           {
-            shortcut: <KeyboardShortcut keys={["ctrl", "shift", "9"]} />,
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "6"]}
+              />
+            ),
             label: t("Ordered list"),
           },
           {
@@ -231,6 +271,14 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
           {
             shortcut: <KeyboardShortcut keys={["meta", "enter"]} />,
             label: t("Open / close"),
+          },
+          {
+            shortcut: (
+              <KeyboardShortcut
+                keys={[...(isMac ? ["meta", "alt"] : ["ctrl", "shift"]), "7"]}
+              />
+            ),
+            label: t("Toggle block"),
           },
           {
             shortcut: <KeyboardShortcut keys={["tab"]} />,
@@ -306,7 +354,7 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
           },
           {
             shortcut: (
-              <KeyboardShortcut keys={[">", "space"]} combination="sequence" />
+              <KeyboardShortcut keys={['"', "space"]} combination="sequence" />
             ),
             label: t("Blockquote"),
           },
@@ -339,7 +387,7 @@ function KeyboardShortcuts({ defaultQuery = "" }: Props) {
           {
             shortcut: (
               <KeyboardShortcut
-                keys={["+++", "space"]}
+                keys={[">", "space"]}
                 combination="sequence"
               />
             ),
